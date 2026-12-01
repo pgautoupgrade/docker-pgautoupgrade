@@ -774,9 +774,11 @@ _main() {
 			echo "Updating query planner stats"
 			echo "****************************"
 
-			DB_LIST=$(echo 'SELECT datname FROM pg_catalog.pg_database WHERE datistemplate IS FALSE' | psql --username="${POSTGRES_USER}" -1t --csv "${POSTGRES_DB}")
-			for DATABASE in ${DB_LIST}; do
-				echo "VACUUM (ANALYZE, VERBOSE, INDEX_CLEANUP FALSE)" | psql --username="${POSTGRES_USER}" -t --csv "${DATABASE}"
+			# One name per line, read whole: names may contain spaces, and --csv would quote names with commas
+			echo 'SELECT datname FROM pg_catalog.pg_database WHERE datistemplate IS FALSE' | psql --username="${POSTGRES_USER}" -1At "${POSTGRES_DB}" |
+			while IFS= read -r DATABASE; do
+				# PGDATABASE, not the argument: psql parses an argument containing "=" as a connection string
+				echo "VACUUM (ANALYZE, VERBOSE, INDEX_CLEANUP FALSE)" | PGDATABASE="${DATABASE}" psql --username="${POSTGRES_USER}" -t --csv
 			done
 
 			if [ "x${PGAUTO_REINDEX}" != "xno" ]; then
