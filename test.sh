@@ -33,6 +33,9 @@ import_adventure_works() {
     docker compose -f "docker-compose-pg${VERSION}.yml" exec postgres createdb -U postgres AdventureWorks
     cat AdventureWorks.sql | docker compose -f "docker-compose-pg${VERSION}.yml" exec --no-TTY postgres psql -U postgres -d AdventureWorks > /dev/null 2>&1
 
+    # The space is the point: the post-upgrade steps must handle database names that need quoting
+    docker compose -f "docker-compose-pg${VERSION}.yml" exec postgres createdb -U postgres "Name With Spaces"
+
     # Shutdown the existing version
     docker compose -f "docker-compose-pg${VERSION}.yml" down -v
 }
